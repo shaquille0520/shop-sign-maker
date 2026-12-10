@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Appliance Crush UK – Shop Sign Maker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style id="pageRule">@page { size: A4 portrait; margin: 0; }</style>
+<style>
+/* ==========================================================================
+   SIGN TYPOGRAPHY – values taken from shop signs.docx
+   --------------------------------------------------------------------------
+   Page      : 11907 x 16839 twips  = 210 x 297 mm, margins 1440 tw = 72pt (25.4mm)
+   Body font : theme majorHAnsi = "Calibri Light", every run underlined (single)
+   Spacing   : docDefaults -> after 160 tw (8pt), line 259 "auto" (x1.0792)
+               Calibri line box = 1.2207em, so CSS line-height = 1.2207 x 1.0792 = 1.3174
+   Alignment : every paragraph jc=center
+   Colours   : sale line #EE0000 bold, everything else automatic (black)
+   Header    : text box 177.75 x 32.25pt, centred, 39.75pt from top, white fill,
+               0.75pt black outline, "APPLIANCE CRUSH UK" Calibri 18pt #0099FF
+   Border    : page border 4.5pt (sz 36) #00B0F0, 24pt from the page edge
+   ========================================================================== */
+@font-face { font-family: "ACUK Light";   src: local("Calibri Light"), local("CalibriLight"), local("Calibri-Light"); font-weight: 400; }
+@font-face { font-family: "ACUK Regular"; src: local("Calibri"), local("Calibri Regular"), local("Calibri-Regular"); font-weight: 400; }
+:root {
+  --sign-font: "ACUK Light", "Calibri Light", Carlito, Calibri, Arial, sans-serif;
+  --hdr-font: "ACUK Regular", Calibri, Carlito, Arial, sans-serif;
+  --lh: 1.3174;
+  --pz: 0.6;               /* preview zoom (screen only) */
+  --ui: #1f2933; --muted: #6b7785; --line: #dde3ea; --accent: #0b74de; --bg: #eef1f5;
+}
+
+/* ---------- the A4 sign ---------- */
+.a4-sheet { width: 210mm; height: 297mm; page-break-after: always; break-after: page; }
+.a4-sheet {
+  position: relative; background: #fff; overflow: hidden; box-sizing: border-box; color: #000;
+}
+.page-border { position: absolute; inset: 24pt; border: 4.5pt solid #00B0F0; pointer-events: none; }
+.hdr-box {
+  position: absolute; top: calc(39.75pt - 0.375pt); left: calc(50% - 88.875pt - 0.375pt);
+  width: calc(177.75pt + 0.75pt); height: calc(32.25pt + 0.75pt); box-sizing: border-box;
+  border: 0.75pt solid #000; background: #fff; padding: 3.6pt 7.2pt; overflow: hidden;
+  font-family: var(--hdr-font); font-size: 18pt; line-height: var(--lh); color: #0099FF; text-align: center;
+}
+.hdr-box p { margin: 0; white-space: nowrap; }
+body.hide-header .hdr-box, body.hide-border .page-border { display: none; }
+
+.sign-body {
+  position: absolute; top: 72pt; left: 72pt; right: 72pt; bottom: 72pt; overflow: hidden;
+  font-family: var(--sign-font); text-align: center;
+}
+.sign-body p {
+  margin: 0 0 8pt; padding: 0; line-height: var(--lh); font-weight: 400;
+  text-decoration: underline; text-decoration-thickness: from-font; text-decoration-skip-ink: none;
+  overflow-wrap: break-word;
+}
+.sign-body p.blank { text-decoration: none; }
+.sign-body p.title { min-height: calc(1em * var(--lh)); }
+.sign-body p.sale { color: #EE0000; font-weight: 700; }
+.sign-body b { font-weight: 700; }
+.sign-body p.imgp { line-height: 0; text-decoration: none; }
+.sign-img { display: inline-block; vertical-align: bottom; max-width: 100%; height: auto; width: auto; object-fit: contain; }
+.img-empty {
+  display: inline-flex; align-items: center; justify-content: center; width: 82%; box-sizing: border-box;
+  border: 2px dashed #b9c4cf; border-radius: 6px; color: #8b97a3; font: 15pt/1.3 system-ui, sans-serif;
+  cursor: pointer; text-decoration: none;
+}
+.loading-veil {
+  position: absolute; inset: 0; background: rgba(255,255,255,.82); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; font: 600 22pt system-ui, sans-serif; color: #345;
+}
+.spinner { width: 54px; height: 54px; border: 6px solid #cfe0f3; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* editing affordances (screen only) */
+@media screen {
+  .sign-body .f { outline: 1px dashed transparent; outline-offset: 2px; border-radius: 2px; cursor: text; }
+  .sign-body .f:hover { outline-color: #8fb8e6; }
+  .sign-body .f:focus { outline: 2px solid var(--accent); }
+  .sign-body .f:empty::before { content: attr(data-ph); color: #b5bec8; }
+  .sign-body .cond { cursor: pointer; }
+  .sign-body .cond:hover { background: #fff3c4; }
+  .sign-img { cursor: pointer; }
+  .sheet-row.drop .sign-img, .sheet-row.drop .img-empty { outline: 3px solid var(--accent); }
+  .a4-sheet.overflowing { box-shadow: 0 0 0 4px #e5484d, 0 6px 24px rgba(0,0,0,.12); }
+  .sheet-row.skip .a4-sheet { opacity: .45; }
+}
+
+/* ---------- app chrome ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ui); background: var(--bg); }
+.app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+.sidebar { background: #fff; border-right: 1px solid var(--line); overflow-y: auto; padding: 16px 16px 40px; }
+.sidebar h1 { font-size: 17px; margin: 0 0 2px; }
+.sidebar .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+textarea { width: 100%; min-height: 150px; font: 13px/1.45 Consolas, "Cascadia Mono", monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+input[type=text], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; font: inherit; background: #fff; }
+label.row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+label.row > span { flex: 0 0 92px; color: var(--muted); font-size: 12.5px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; font: inherit; color: var(--ui); }
+.btn:hover { border-color: #b8c4d0; background: #f7f9fb; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { background: #075fb8; }
+.btn.big { width: 100%; padding: 11px; font-size: 15px; }
+.btn.danger { color: #c92a2a; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+.progress { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 18px; }
+
+.main { overflow: auto; padding: 24px 28px 80px; }
+.topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.topbar .count { color: var(--muted); }
+.zoom { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; margin-left: auto; }
+#sheets { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
+.sheet-row { display: flex; gap: 16px; align-items: flex-start; }
+.sheet-wrap { zoom: var(--pz); box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.sign-tools { width: 230px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; position: sticky; top: 8px; font-size: 13px; }
+.sign-tools .t-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.sign-tools .t-head .num { font-weight: 700; }
+.sign-tools .t-head .model { font-family: Consolas, monospace; background: #f1f4f7; padding: 1px 6px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+.sign-tools .t-head label { margin-left: auto; display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 12px; }
+.t-group { margin-top: 8px; }
+.t-group > .lbl { display: block; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg .btn { padding: 4px 8px; font-size: 12.5px; }
+.seg .btn.on { background: #e7f1fc; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.t-status { font-size: 12px; color: var(--muted); }
+.t-status a { color: var(--accent); }
+.t-status .err { color: #c92a2a; }
+.t-status .warn, .fit-note { color: #b15c00; font-size: 12px; }
+.empty-state { color: var(--muted); padding: 60px 20px; text-align: center; width: 100%; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 99; max-width: 80vw; }
+.toast.show { opacity: 1; }
+
+
+/* ---------- Wix listing panel ---------- */
+.modal { position: fixed; inset: 0; background: rgba(15,23,32,.45); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 28px 16px; overflow-y: auto; }
+.modal[hidden] { display: none; }
+.modal-box { background: #fff; border-radius: 14px; width: min(1000px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.modal-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; border-radius: 14px 14px 0 0; z-index: 1; }
+.modal-head h2 { margin: 0; font-size: 17px; }
+.modal-head .x { margin-left: auto; font-size: 20px; line-height: 1; padding: 4px 10px; }
+.wix-src { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 18px; background: #f7f9fb; border-bottom: 1px solid var(--line); }
+.wix-src input { width: auto; }
+.wix-src #wixModelIn { width: 140px; font-family: Consolas, monospace; }
+.wix-src #wixUrl { flex: 1 1 320px; }
+.wix-open { font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
+.wix-open:hover { text-decoration: underline; }
+#wixBody { padding: 16px 18px 6px; }
+.wix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; align-items: start; }
+.wf { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; align-items: center; }
+.wf label { grid-column: 1 / -1; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.wf input { width: 100%; }
+.wf input[readonly] { background: #f7f9fb; }
+.wf .hint { grid-column: 1 / -1; margin: 0; }
+.wf.wide { grid-column: 1 / -1; }
+.wix-sec { margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wix-sec h3 { margin: 0; font-size: 14px; }
+.wix-sec .btns { margin: 0 0 0 auto; }
+.spec-list { border: 1px solid var(--line); border-radius: 10px; max-height: 320px; overflow-y: auto; }
+.spec-list .grp { background: #f7f9fb; font-weight: 600; padding: 6px 10px; font-size: 12.5px; position: sticky; top: 0; }
+.spec-list label { display: grid; grid-template-columns: 22px 38% 1fr; gap: 6px; padding: 5px 10px; border-top: 1px solid #f0f3f6; font-size: 13px; cursor: pointer; }
+.spec-list label.off { color: #aab3bd; text-decoration: line-through; }
+.spec-list .n { color: var(--muted); }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.photo { position: relative; border: 2px solid var(--line); border-radius: 10px; padding: 6px; background: #fff; cursor: pointer; }
+.photo.on { border-color: var(--accent); }
+.photo img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+.photo input { position: absolute; top: 8px; left: 8px; }
+.photo .tag { position: absolute; top: 8px; right: 8px; background: #1f9d55; color: #fff; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; }
+.photo .dim { font-size: 11px; color: var(--muted); text-align: center; margin-top: 3px; }
+.photo a { position: absolute; bottom: 22px; right: 8px; font-size: 11px; background: rgba(255,255,255,.9); padding: 1px 5px; border-radius: 4px; color: var(--accent); }
+.modal-foot { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.modal-foot .right { margin-left: auto; display: flex; gap: 8px; }
+.wix-loading { display: flex; align-items: center; gap: 14px; padding: 40px 10px; justify-content: center; color: var(--muted); font-size: 15px; }
+.wix-warn { color: #b15c00; font-size: 12.5px; margin: 4px 0; }
+.wix-err { color: #c92a2a; margin: 10px 0; }
+.ebay-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fbfcfd; }
+.ebay-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ebay-cols textarea, .ebay-box textarea { width: 100%; min-height: 220px; font: 13px/1.45 Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; box-sizing: border-box; }
+.ebay-box textarea.short { min-height: 64px; font-family: inherit; }
+.ebay-prev { width: 100%; height: 520px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.ebay-opts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 8px 0; align-items: center; }
+.ebay-count { font-size: 12px; color: var(--muted); }
+.ebay-count.over { color: #c92a2a; font-weight: 600; }
+.ebay-box details { margin-top: 10px; font-size: 13px; }
+.ebay-box details summary { cursor: pointer; color: var(--accent); }
+.desc-note { background: #fff8e6; border: 1px solid #f3dca4; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+@media (max-width: 760px) { .wix-grid, .ebay-cols { grid-template-columns: 1fr; } }
+
+/* ---------- PRINT ---------- */
+@media print {
+  html, body { height: auto; background: #fff !important; }
+  .app { display: block; height: auto; }
+  .sidebar, .topbar, .sign-tools, .no-print, .loading-veil, .img-empty, .toast, .modal { display: none !important; }
+  .main { overflow: visible; padding: 0; }
+  #sheets { display: block; }
+  .sheet-row { display: block; }
+  .sheet-row.skip { display: none !important; }
+  .sheet-wrap { zoom: 1; box-shadow: none; }
+  .a4-sheet { height: 296.8mm; box-shadow: none !important; } /* 0.2mm under A4 stops a stray blank page */
+  .sheet-row.last-print .a4-sheet { page-break-after: auto; break-after: auto; }
+  .sign-body .f { outline: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.print-12mm .sheet-wrap { zoom: 0.8857; margin-top: 5.6mm; } /* 186mm wide inside 12mm margins */
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <h1>Appliance Crush UK</h1>
+    <div class="sub">Shop sign maker · one appliance per A4 sheet</div>
+
+    <div class="card">
+      <h2>1 · Model numbers</h2>
+      <textarea id="batchInput" spellcheck="false" placeholder="One per line, e.g.
+DWK65DK60B
+BHCA66341BBH, 139.99
+MC55240DES, 219.99, 260"></textarea>
+      <p class="hint">Optional after a comma: <b>your sale price</b>, then <b>RRP</b>. Leave blank to use Currys + the auto-pricing rules.</p>
+      <div class="btns">
+        <button class="btn primary" id="btnGenerate">Generate signs</button>
+        <button class="btn" id="btnBlank">+ Blank sign</button>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · New sign defaults</h2>
+      <label class="row"><span>Layout</span>
+        <select id="setLayout">
+          <option value="hero">Bosch page – 24pt title, 36pt prices</option>
+          <option value="standard">Standard pages – 28pt throughout</option>
+        </select></label>
+      <label class="row"><span>Condition</span>
+        <select id="setCondition"><option>NEW</option><option>GRADED</option><option>EX-DISPLAY</option></select></label>
+      <div class="btns"><button class="btn" id="btnLayoutAll">Apply layout to all signs</button></div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Print</h2>
+      <label class="row"><span>Margins</span>
+        <select id="setPrintMode">
+          <option value="exact">Exact Word layout (border 8.5mm from edge)</option>
+          <option value="12mm">12mm print margins (sign scaled to 89%)</option>
+        </select></label>
+      <label class="row"><span>Header box</span><input type="checkbox" id="setHeader"> <small class="hint" style="margin:0">"APPLIANCE CRUSH UK"</small></label>
+      <label class="row"><span>Blue border</span><input type="checkbox" id="setBorder"></label>
+      <button class="btn primary big" id="btnPrint">Print all signs</button>
+      <p class="hint">In the print dialog choose <b>A4</b>, Margins <b>Default</b> or <b>None</b>, Scale <b>100%</b>. Untick “Print” on a sign to leave it out.</p>
+    </div>
+
+    <div class="card">
+      <h2>4 · Batches</h2>
+      <label class="row"><span>This batch</span><input type="text" id="batchName"></label>
+      <label class="row"><span>Saved</span><select id="savedList"></select></label>
+      <div class="btns">
+        <button class="btn" id="btnOpen">Open</button>
+        <button class="btn" id="btnNew">New batch</button>
+        <button class="btn danger" id="btnDelBatch">Delete</button>
+      </div>
+      <div class="btns">
+        <button class="btn" id="btnExport">Export JSON</button>
+        <button class="btn" id="btnImport">Import JSON</button>
+      </div>
+      <p class="hint">Saves automatically to this browser and to the <code>saved_batches</code> folder.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <strong id="batchTitle"></strong><span class="count" id="signCount"></span>
+      <div class="zoom">Preview <input type="range" id="zoom" min="30" max="100" value="60"><span id="zoomVal">60%</span></div>
+    </div>
+    <div id="sheets"></div>
+  </main>
+</div>
+<input type="file" id="fileImage" accept="image/*" hidden>
+<input type="file" id="fileJson" accept="application/json,.json" hidden>
+<div class="modal no-print" id="wixModal" hidden>
+  <div class="modal-box" role="dialog" aria-label="Wix and eBay listing">
+    <div class="modal-head"><h2>Wix &amp; eBay listing</h2><span class="hint" style="margin:0">Copy each box into Wix, or scroll down for the eBay description</span>
+      <button class="btn x" id="wixClose" title="Close (Esc)">×</button></div>
+    <div class="wix-src">
+      <input type="text" id="wixModelIn" placeholder="Model no." spellcheck="false">
+      <input type="text" id="wixUrl" placeholder="Product page link (found automatically – or paste a Currys link)">
+      <button class="btn primary" id="wixFetch">Fetch</button>
+      <a class="wix-open" id="wixOpen" target="_blank" rel="noopener" hidden>Open product page ↗</a>
+    </div>
+    <div id="wixBody"></div>
+    <div class="modal-foot" id="wixFoot"></div>
+  </div>
+</div>
+<datalist id="catList"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================================
+   Layout presets – both measured from shop signs.docx
+   hero     = page 1 (BOSCH DWK65DK60B): blank 28pt, title 24pt bold,
+              picture box 116.0 x 103.0mm, blank 28pt, 4 lines at 36pt
+   standard = pages 2-13: title 28pt regular, picture up to 107.4mm tall
+              (or full 159.3mm width), 4 lines at 28pt
+   ====================================================================== */
+const PRESETS = {
+  hero:     { name: 'Bosch',    leadBlank: 28, titleSize: 24, titleBold: true,  imgMaxH: 291.83, gapAfterImage: 28, lineSize: 36 },
+  standard: { name: 'Standard', leadBlank: 28, titleSize: 28, titleBold: false, imgMaxH: 304.50, gapAfterImage: 0,  lineSize: 28 },
+};
+const IMG_LINE_EXTRA = 0;        // pt added under the picture line (calibrated against Word render)
+const MIN_IMG_H = 170;           // pt (60mm) – smallest the picture is allowed to shrink to keep one page
+const CONDITIONS = ['NEW', 'GRADED', 'EX-DISPLAY'];
+
+/* ---------------- Pricing rules ---------------- */
+const PRICING = {
+  ceilingFromRrp: 900,   // RRP >= this -> ceiling price
+  ceilingPrice: 689.99,
+  midFrom: 400,          // RRP 400–899.99 -> ~16% off
+  midPct: 0.16,
+  lowPct: 0.18,          // RRP < 400 -> ~18% off, at least £20 off
+  lowMinOff: 20,
+  capAll: true,          // never sell above the ceiling price, whatever the band
+};
+const r2 = n => Math.round(n * 100) / 100;
+function down99(x) { return r2(Math.max(0.99, Math.floor(x - 0.99 + 1e-9) + 0.99)); }
+function autoSale(rrp) {
+  if (!(rrp > 0)) return null;
+  let p;
+  if (rrp >= PRICING.ceilingFromRrp) p = PRICING.ceilingPrice;
+  else if (rrp >= PRICING.midFrom) p = down99(rrp * (1 - PRICING.midPct));
+  else p = down99(Math.min(rrp * (1 - PRICING.lowPct), rrp - PRICING.lowMinOff));
+  if (PRICING.capAll) p = Math.min(p, PRICING.ceilingPrice);
+  return r2(p);
+}
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => (n == null || isNaN(n)) ? '' : Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function parseMoney(s) { const v = parseFloat(String(s ?? '').replace(/[£,\s]/g, '')); return isFinite(v) && v > 0 ? r2(v) : null; }
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+async function api(path, body, method) {
+  const r = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+  return r.json();
+}
+
+/* ---------------- state ---------------- */
+const LS = { settings: 'acuk.settings', current: 'acuk.current', index: 'acuk.index', batch: id => 'acuk.batch.' + id };
+let settings = { layout: 'hero', condition: 'NEW', printMode: 'exact', zoom: 60, showHeader: true, showBorder: true };
+let batch = null;
+let activeId = null;       // sign last clicked (target for Ctrl+V images)
+let imageTarget = null;    // sign waiting for a file upload
+
+function newBatch() {
+  const d = new Date();
+  return { id: uid('b_'), name: 'Signs ' + d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), createdAt: Date.now(), updatedAt: Date.now(), signs: [] };
+}
+function newSign(over = {}) {
+  return Object.assign({ id: uid('s_'), model: '', title: '', rrp: null, sale: null, saleLocked: false, rrpLocked: false,
+    condition: settings.condition, image: null, layout: settings.layout, source: '', url: '', warnings: [], status: 'ok', error: '', print: true }, over);
+}
+const findSign = id => batch.signs.find(s => s.id === id);
+
+/* ---------------- persistence ---------------- */
+function readIndex() { try { return JSON.parse(localStorage.getItem(LS.index)) || []; } catch { return []; } }
+function writeIndex(list) { try { localStorage.setItem(LS.index, JSON.stringify(list)); } catch {} }
+let storageWarned = false;
+function saveNow() {
+  batch.updatedAt = Date.now();
+  const idx = readIndex().filter(b => b.id !== batch.id);
+  idx.unshift({ id: batch.id, name: batch.name, updatedAt: batch.updatedAt, count: batch.signs.length });
+  try {
+    localStorage.setItem(LS.batch(batch.id), JSON.stringify(batch));
+    localStorage.setItem(LS.current, batch.id);
+    writeIndex(idx);
+  } catch (e) {
+    writeIndex(idx);
+    if (!storageWarned) { toast('Browser storage is full – this batch is still saved in the saved_batches folder. Export JSON for an extra copy.', 6000); storageWarned = true; }
+  }
+  saveServer();
+}
+const saveServer = debounce(() => api('/api/batches/' + batch.id, batch, 'PUT').catch(() => {}), 1200);
+const save = debounce(saveNow, 500);
+function saveSettings() { try { localStorage.setItem(LS.settings, JSON.stringify(settings)); } catch {} applySettings(); }
+
+async function refreshSavedList() {
+  const map = new Map();
+  readIndex().forEach(b => map.set(b.id, b));
+  try { (await api('/api/batches')).forEach(b => { const o = map.get(b.id); if (!o || b.updatedAt > o.updatedAt) map.set(b.id, b); }); } catch {}
+  const list = [...map.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+  $('#savedList').innerHTML = list.length ? list.map(b => `<option value="${esc(b.id)}" ${batch && b.id === batch.id ? 'selected' : ''}>${esc(b.name)} (${b.count})</option>`).join('') : '<option value="">No saved batches yet</option>';
+}
+async function loadBatch(id) {
+  let local = null, remote = null;
+  try { local = JSON.parse(localStorage.getItem(LS.batch(id))); } catch {}
+  try { remote = await api('/api/batches/' + id); } catch {}
+  const b = [local, remote].filter(Boolean).sort((a, c) => (c.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (!b) { toast('Could not find that batch'); return false; }
+  batch = b;
+  batch.signs.forEach(s => { if (s.status === 'loading') s.status = 'ok'; s.wixLoading = false; });
+  try { localStorage.setItem(LS.current, batch.id); } catch {}
+  renderAll(); refreshSavedList();
+  return true;
+}
+
+/* ---------------- rendering ---------------- */
+function sheetInner(s) {
+  const P = PRESETS[s.layout] || PRESETS.hero;
+  const ed = (f, ph) => `data-f="${f}" data-ph="${ph}" tabindex="0" spellcheck="false"`;
+  const img = s.image
+    ? `<img class="sign-img" src="${s.image}" alt="" style="max-height:${P.imgMaxH}pt" draggable="false">`
+    : `<span class="img-empty" data-act="upload" style="height:${P.imgMaxH}pt">Click, drop or paste a product photo</span>`;
+  return `
+    <div class="page-border"></div>
+    <div class="hdr-box"><p>APPLIANCE CRUSH UK </p></div>
+    <div class="sign-body">
+      <p class="blank" style="font-size:${P.leadBlank}pt">&#8203;</p>
+      <p class="title f" ${ed('title', 'Product title')} style="font-size:${P.titleSize}pt;font-weight:${P.titleBold ? 700 : 400}">${esc(s.title)}</p>
+      <p class="imgp" style="font-size:${P.leadBlank}pt;padding-bottom:${IMG_LINE_EXTRA}pt">${img}</p>
+      ${P.gapAfterImage ? `<p class="blank" style="font-size:${P.gapAfterImage}pt">&#8203;</p>` : ''}
+      <p style="font-size:${P.lineSize}pt">CURRENT RRP: £<b class="f" ${ed('rrp', '0.00')}>${money(s.rrp)}</b></p>
+      <p class="sale" style="font-size:${P.lineSize}pt">OUR SALE PRICE: £<span class="f" ${ed('sale', '0.00')}>${money(s.sale)}</span></p>
+      <p style="font-size:${P.lineSize}pt">CONDITION: <span class="cond" title="Click to change">${esc(s.condition)}</span></p>
+      <p style="font-size:${P.lineSize}pt">WARRANTY INCLUDED</p>
+    </div>
+    ${s.status === 'loading' ? `<div class="loading-veil"><div class="spinner"></div>Looking up ${esc(s.model)}…</div>` : ''}`;
+}
+function toolsInner(s, n) {
+  const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button class="btn ${v === cur ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  let status = '';
+  if (s.status === 'loading') status = 'Looking up…';
+  else if (s.status === 'error') status = `<span class="err">${esc(s.error || 'Lookup failed')}</span>`;
+  else if (s.source) status = `From <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a>`;
+  (s.warnings || []).forEach(w => status += `<div class="warn">⚠ ${esc(w)}</div>`);
+  return `
+    <div class="t-head"><span class="num">#${n}</span>${s.model ? `<span class="model" title="${esc(s.model)}">${esc(s.model)}</span>` : ''}
+      <label><input type="checkbox" data-act="print" ${s.print !== false ? 'checked' : ''}> Print</label></div>
+    <div class="t-status">${status}</div>
+    <div class="fit-note"></div>
+    <div class="t-group"><span class="lbl">Condition</span>${seg('cond', CONDITIONS.map(c => [c, c]), s.condition)}</div>
+    <div class="t-group"><span class="lbl">Sale price</span>
+      <div class="seg"><button class="btn ${s.saleLocked ? '' : 'on'}" data-act="autoprice" title="Recalculate from RRP">Auto</button>
+      <span class="hint" style="margin:0;align-self:center">${s.saleLocked ? 'Manual price' : 'From pricing rules'}</span></div></div>
+    <div class="t-group"><span class="lbl">Layout</span>${seg('layout', Object.entries(PRESETS).map(([k, p]) => [k, p.name]), s.layout)}</div>
+    <div class="t-group"><span class="lbl">Image</span><div class="seg">
+      <button class="btn" data-act="upload">Upload</button><button class="btn" data-act="paste">Paste</button><button class="btn" data-act="imgurl">URL</button></div></div>
+    <div class="t-group"><div class="seg">
+      ${s.model ? '<button class="btn" data-act="rescrape">Re-scrape</button>' : ''}
+      <button class="btn" data-act="dup">Duplicate</button><button class="btn danger" data-act="del">Delete</button></div></div>
+    <div class="t-group"><button class="btn" data-act="wix" style="width:100%">${s.wix ? '✓ ' : ''}Wix / eBay listing</button></div>`;
+}
+function rowFor(s, n) {
+  const row = document.createElement('div');
+  row.className = 'sheet-row' + (s.print === false ? ' skip' : '');
+  row.dataset.id = s.id;
+  row.innerHTML = `<div class="sheet-wrap"><section class="a4-sheet" data-id="${s.id}">${sheetInner(s)}</section></div>
+                   <div class="sign-tools no-print">${toolsInner(s, n)}</div>`;
+  return row;
+}
+function renderAll() {
+  const box = $('#sheets');
+  box.innerHTML = '';
+  if (!batch.signs.length) box.innerHTML = '<div class="empty-state">Paste model numbers on the left and press <b>Generate signs</b>.</div>';
+  batch.signs.forEach((s, i) => box.appendChild(rowFor(s, i + 1)));
+  box.querySelectorAll('.sheet-row').forEach(r => scheduleFit(r));
+  updateHeader();
+}
+function renderSign(s) {
+  const old = document.querySelector(`.sheet-row[data-id="${s.id}"]`);
+  const row = rowFor(s, batch.signs.indexOf(s) + 1);
+  if (old) old.replaceWith(row); else renderAll();
+  scheduleFit(row); updateHeader();
+}
+function updateHeader() {
+  $('#batchTitle').textContent = batch.name;
+  $('#batchName').value = batch.name;
+  const printable = batch.signs.filter(s => s.print !== false).length;
+  $('#signCount').textContent = `${batch.signs.length} sign${batch.signs.length === 1 ? '' : 's'} · ${printable} to print`;
+}
+
+/* keep every sign on ONE sheet: shrink the picture (never the text) if needed */
+function scheduleFit(row) {
+  const img = row.querySelector('.sign-img');
+  if (img && !img.complete) img.addEventListener('load', () => fitRow(row), { once: true });
+  requestAnimationFrame(() => fitRow(row));
+}
+function fitRow(row) {
+  const s = findSign(row.dataset.id); if (!s) return;
+  const P = PRESETS[s.layout] || PRESETS.hero;
+  const body = row.querySelector('.sign-body');
+  const pic = row.querySelector('.sign-img, .img-empty');
+  let h = P.imgMaxH;
+  const apply = () => { if (pic) pic.style[pic.tagName === 'IMG' ? 'maxHeight' : 'height'] = h + 'pt'; };
+  const over = () => body.scrollHeight > body.clientHeight + 1;
+  apply();
+  for (let i = 0; i < 80 && over() && h > MIN_IMG_H; i++) { h = Math.max(MIN_IMG_H, h - 4); apply(); }
+  const still = over();
+  row.querySelector('.a4-sheet').classList.toggle('overflowing', still);
+  const note = row.querySelector('.fit-note');
+  if (note) note.textContent = still ? '⚠ Too much text for one page – shorten the title.'
+    : h < P.imgMaxH ? `Picture reduced to ${Math.round(h * 0.3528)}mm tall so it fits one page.` : '';
+}
+
+/* ---------------- lookups (2 at a time) ---------------- */
+const queue = []; let running = 0;
+function enqueue(id, force = false) { queue.push({ id, force }); pump(); }
+function pump() {
+  while (running < 2 && queue.length) {
+    const job = queue.shift(); running++;
+    runLookup(job).finally(() => { running--; pump(); showProgress(); });
+  }
+  showProgress();
+}
+function showProgress() {
+  const n = running + queue.length;
+  $('#progress').textContent = n ? `Looking up… ${running} running, ${queue.length} waiting` : '';
+}
+async function runLookup({ id, force }) {
+  const s = findSign(id); if (!s || !s.model) return;
+  s.status = 'loading'; renderSign(s);
+  try {
+    const r = await api('/api/lookup', { model: s.model, force });
+    if (r.ok) {
+      if (r.title) s.title = r.title;
+      if (r.rrp != null && !s.rrpLocked) s.rrp = r.rrp;
+      if (r.image) s.image = r.image;
+      s.source = r.source || ''; s.url = r.url || ''; s.warnings = r.warnings || [];
+      s.status = 'ok'; s.error = '';
+    } else {
+      s.status = 'error'; s.error = r.error || 'Not found'; s.warnings = r.warnings || [];
+      if (!s.title) s.title = s.model;
+    }
+  } catch (e) { s.status = 'error'; s.error = 'Server error: ' + e.message; if (!s.title) s.title = s.model; }
+  if (!s.saleLocked) s.sale = autoSale(s.rrp);
+  if (findSign(id)) { renderSign(s); save(); }
+}
+
+/* ---------------- batch input ---------------- */
+function parseInput(text) {
+  const out = [];
+  text.split(/\r?\n/).forEach(line => {
+    line = line.trim();
+    if (!line || line.startsWith('#')) return;
+    let parts = line.split(/\s*[,\t;|]\s*/).filter(Boolean);
+    if (parts.length === 1) { const m = line.match(/^(\S+)\s+£?\s*(\d[\d,]*(?:\.\d+)?)$/); if (m) parts = [m[1], m[2]]; }
+    out.push({ model: parts[0].toUpperCase(), sale: parseMoney(parts[1]), rrp: parseMoney(parts[2]) });
+  });
+  return out;
+}
+function generate() {
+  const items = parseInput($('#batchInput').value);
+  if (!items.length) { toast('Paste at least one model number'); return; }
+  const fresh = items.map(it => newSign({ model: it.model, title: '', sale: it.sale, saleLocked: it.sale != null, rrp: it.rrp, rrpLocked: it.rrp != null }));
+  if (batch.signs.length === 0) $('#sheets').innerHTML = '';
+  batch.signs.push(...fresh);
+  renderAll();
+  fresh.forEach(s => enqueue(s.id));
+  $('#batchInput').value = '';
+  save();
+  document.querySelector(`.sheet-row[data-id="${fresh[0].id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------------- images ---------------- */
+function readAsDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }); }
+async function shrinkImage(dataUrl) {          // keep saved batches small: max 1400px JPEG on white
+  const img = new Image(); img.src = dataUrl; await img.decode();
+  const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+async function setImageFromBlob(s, blob) {
+  try { s.image = await shrinkImage(await readAsDataURL(blob)); s.warnings = (s.warnings || []).filter(w => !/image/i.test(w)); renderSign(s); save(); toast('Image updated'); }
+  catch { toast('That file is not an image I can read'); }
+}
+async function pasteImage(s) {
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) { await setImageFromBlob(s, await item.getType(type)); return; }
+    }
+    toast('No image on the clipboard – copy one first (right-click › Copy image)');
+  } catch { toast('Click the sign, then press Ctrl+V to paste the image'); }
+}
+
+/* ---------------- events: sheets ---------------- */
+const sheets = $('#sheets');
+sheets.addEventListener('click', async e => {
+  const row = e.target.closest('.sheet-row'); if (!row) return;
+  const s = findSign(row.dataset.id); if (!s) return;
+  activeId = s.id;
+  if (e.target.closest('.cond')) { s.condition = CONDITIONS[(CONDITIONS.indexOf(s.condition) + 1) % CONDITIONS.length]; renderSign(s); save(); return; }
+  if (e.target.closest('.sign-img')) { imageTarget = s.id; $('#fileImage').click(); return; }
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const act = btn.dataset.act, v = btn.dataset.v;
+  if (act === 'print') { s.print = btn.checked; row.classList.toggle('skip', !s.print); updateHeader(); save(); return; }
+  if (act === 'cond') s.condition = v;
+  else if (act === 'layout') s.layout = v;
+  else if (act === 'autoprice') { s.saleLocked = false; s.sale = autoSale(s.rrp); }
+  else if (act === 'upload') { imageTarget = s.id; $('#fileImage').click(); return; }
+  else if (act === 'paste') { await pasteImage(s); return; }
+  else if (act === 'imgurl') {
+    const url = prompt('Paste the image address (right-click an image › Copy image address):'); if (!url) return;
+    try { s.image = (await api('/api/image-url', { url })).image; toast('Image updated'); } catch (err) { toast('Could not get that image: ' + err.message, 4500); return; }
+  }
+  else if (act === 'rescrape') { enqueue(s.id, true); return; }
+  else if (act === 'wix') { openWix(s); return; }
+  else if (act === 'dup') { const c = JSON.parse(JSON.stringify(s)); c.id = uid('s_'); batch.signs.splice(batch.signs.indexOf(s) + 1, 0, c); renderAll(); save(); return; }
+  else if (act === 'del') { if (!confirm('Delete this sign?')) return; batch.signs = batch.signs.filter(x => x !== s); renderAll(); save(); return; }
+  renderSign(s); save();
+});
+/* fields become editable only while you edit them, so printed text is plain
+   (editable text in Chrome keeps and underlines the space where a line wraps) */
+function makeEditable(f) { if (!f.isContentEditable) { f.contentEditable = 'plaintext-only'; if (!f.isContentEditable) f.contentEditable = 'true'; } }
+sheets.addEventListener('mousedown', e => { const f = e.target.closest('.f'); if (f) makeEditable(f); });
+sheets.addEventListener('mouseup', e => {      // put the text cursor where you clicked
+  const f = e.target.closest('.f'); if (!f) return;
+  const sel = getSelection();
+  if (!sel.rangeCount || !f.contains(sel.anchorNode) || sel.isCollapsed) {
+    const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    f.focus();
+    if (r && f.contains(r.startContainer)) { sel.removeAllRanges(); sel.addRange(r); }
+    else if (!f.contains(sel.anchorNode)) { const rr = document.createRange(); rr.selectNodeContents(f); rr.collapse(false); sel.removeAllRanges(); sel.addRange(rr); }
+  }
+});
+sheets.addEventListener('focusin', e => { const f = e.target.closest('.f'); if (f) makeEditable(f); });
+sheets.addEventListener('keydown', e => {
+  if (e.target.matches('.f') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+});
+sheets.addEventListener('paste', e => {
+  if (!e.target.matches('.f')) return;
+  const hasImage = [...(e.clipboardData?.items || [])].some(i => i.type.startsWith('image/'));
+  if (hasImage) return;                        // handled by the document-level image paste
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' '));
+});
+const fitSoon = debounce(row => fitRow(row), 250);
+sheets.addEventListener('input', e => {
+  const f = e.target.closest('.f'); if (!f) return;
+  const row = f.closest('.sheet-row'); const s = findSign(row.dataset.id);
+  if (f.dataset.f === 'title') { s.title = f.textContent.trim(); save(); }
+  fitSoon(row);
+});
+sheets.addEventListener('focusout', e => {
+  const f = e.target.closest('.f'); if (!f) return;
+  const row = f.closest('.sheet-row'); const s = findSign(row.dataset.id); if (!s) return;
+  f.removeAttribute('contenteditable');
+  if (f.dataset.f === 'title') { s.title = f.textContent.replace(/\s+/g, ' ').trim(); }
+  if (f.dataset.f === 'rrp') {
+    const v = parseMoney(f.textContent);
+    if (v !== s.rrp) { s.rrp = v; s.rrpLocked = v != null; if (!s.saleLocked) s.sale = autoSale(v); renderSign(s); }
+    else f.textContent = money(s.rrp);
+  }
+  if (f.dataset.f === 'sale') {
+    const v = parseMoney(f.textContent);
+    if (v !== s.sale) { s.sale = v; s.saleLocked = v != null; renderSign(s); }
+    else f.textContent = money(s.sale);
+  }
+  save();
+});
+['dragenter', 'dragover'].forEach(t => sheets.addEventListener(t, e => {
+  const row = e.target.closest('.sheet-row'); if (!row || !e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault(); row.classList.add('drop');
+}));
+sheets.addEventListener('dragleave', e => { const row = e.target.closest('.sheet-row'); if (row && !row.contains(e.relatedTarget)) row.classList.remove('drop'); });
+sheets.addEventListener('drop', e => {
+  const row = e.target.closest('.sheet-row'); if (!row) return;
+  e.preventDefault(); row.classList.remove('drop');
+  const file = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+  if (file) setImageFromBlob(findSign(row.dataset.id), file);
+});
+document.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (!item || !activeId) return;
+  const s = findSign(activeId); if (!s) return;
+  e.preventDefault(); setImageFromBlob(s, item.getAsFile());
+});
+$('#fileImage').addEventListener('change', e => {
+  const f = e.target.files[0]; const s = imageTarget && findSign(imageTarget);
+  if (f && s) setImageFromBlob(s, f);
+  e.target.value = '';
+});
+
+/* ---------------- events: sidebar ---------------- */
+$('#btnGenerate').onclick = generate;
+$('#batchInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) generate(); });
+$('#btnBlank').onclick = () => { if (!batch.signs.length) $('#sheets').innerHTML = ''; const s = newSign(); batch.signs.push(s); renderAll(); save(); document.querySelector(`.sheet-row[data-id="${s.id}"]`).scrollIntoView({ behavior: 'smooth' }); };
+$('#setLayout').onchange = e => { settings.layout = e.target.value; saveSettings(); };
+$('#setCondition').onchange = e => { settings.condition = e.target.value; saveSettings(); };
+$('#btnLayoutAll').onclick = () => { batch.signs.forEach(s => s.layout = settings.layout); renderAll(); save(); toast('Layout applied to every sign'); };
+$('#setPrintMode').onchange = e => { settings.printMode = e.target.value; saveSettings(); };
+$('#setHeader').onchange = e => { settings.showHeader = e.target.checked; saveSettings(); };
+$('#setBorder').onchange = e => { settings.showBorder = e.target.checked; saveSettings(); };
+$('#zoom').oninput = e => { settings.zoom = +e.target.value; saveSettings(); };
+$('#btnPrint').onclick = () => {
+  if (!batch.signs.some(s => s.print !== false)) { toast('Nothing to print yet'); return; }
+  if (running || queue.length) { if (!confirm('Some signs are still loading. Print anyway?')) return; }
+  document.activeElement?.blur(); window.print();
+};
+window.addEventListener('beforeprint', () => {
+  document.activeElement?.blur?.();
+  const rows = [...document.querySelectorAll('.sheet-row')];
+  rows.forEach(r => r.classList.remove('last-print'));
+  const printable = rows.filter(r => !r.classList.contains('skip'));
+  printable[printable.length - 1]?.classList.add('last-print');
+});
+$('#batchName').addEventListener('input', e => { batch.name = e.target.value || 'Untitled batch'; $('#batchTitle').textContent = batch.name; save(); });
+$('#batchName').addEventListener('change', refreshSavedList);
+$('#btnOpen').onclick = async () => { const id = $('#savedList').value; if (id && id !== batch.id) { saveNow(); await loadBatch(id); } };
+$('#btnNew').onclick = () => { saveNow(); batch = newBatch(); renderAll(); saveNow(); refreshSavedList(); toast('New batch started'); };
+$('#btnDelBatch').onclick = async () => {
+  const id = $('#savedList').value; if (!id) return;
+  const name = $('#savedList').selectedOptions[0]?.textContent;
+  if (!confirm(`Delete "${name}"? This removes it from this browser and the saved_batches folder.`)) return;
+  try { localStorage.removeItem(LS.batch(id)); } catch {}
+  writeIndex(readIndex().filter(b => b.id !== id));
+  await api('/api/batches/' + id, null, 'DELETE').catch(() => {});
+  if (id === batch.id) { batch = newBatch(); renderAll(); saveNow(); }
+  refreshSavedList(); toast('Batch deleted');
+};
+$('#btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: 'acuk-shop-signs', version: 1, batch }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = batch.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('#btnImport').onclick = () => $('#fileJson').click();
+$('#fileJson').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const src = data.batch || (Array.isArray(data) ? { signs: data } : data);
+    if (!Array.isArray(src.signs)) throw new Error('no signs in file');
+    saveNow();
+    batch = Object.assign(newBatch(), { name: (src.name || f.name.replace(/\.json$/i, '')) + ' (imported)' });
+    batch.signs = src.signs.map(s => newSign(Object.assign({}, s, { id: uid('s_'), status: 'ok' })));
+    renderAll(); saveNow(); refreshSavedList(); toast(`Imported ${batch.signs.length} signs`);
+  } catch (err) { toast('Could not import: ' + err.message, 4000); }
+});
+
+/* ---------------- settings ---------------- */
+function applySettings() {
+  document.body.classList.toggle('hide-header', !settings.showHeader);
+  document.body.classList.toggle('hide-border', !settings.showBorder);
+  document.body.classList.toggle('print-12mm', settings.printMode === '12mm');
+  $('#pageRule').textContent = settings.printMode === '12mm'
+    ? '@page { size: A4 portrait; margin: 12mm; }'
+    : '@page { size: A4 portrait; margin: 0; }';
+  document.documentElement.style.setProperty('--pz', settings.zoom / 100);
+  $('#zoomVal').textContent = settings.zoom + '%';
+}
+function initControls() {
+  $('#setLayout').value = settings.layout; $('#setCondition').value = settings.condition;
+  $('#setPrintMode').value = settings.printMode; $('#setHeader').checked = settings.showHeader;
+  $('#setBorder').checked = settings.showBorder; $('#zoom').value = settings.zoom;
+  applySettings();
+}
+
+/* ---------------- Wix listing ---------------- */
+const DEFAULT_CATS = ['Range Cooker', 'American Fridge Freezer', 'Fridge Freezer', 'Fridge', 'Freezer', 'Wine Cooler',
+  'Washing Machine', 'Washer Dryer', 'Tumble Dryer', 'Dishwasher', 'Cooker', 'Built-in Oven', 'Hob', 'Cooker Hood', 'Microwave', 'Television'];
+let wixId = null;
+const catList = () => [...new Set([...DEFAULT_CATS, ...(settings.categories || [])])];
+
+function openWix(s) {
+  wixId = s.id; $('#wixModal').hidden = false;
+  $('#catList').innerHTML = catList().map(c => `<option value="${esc(c)}">`).join('');
+  renderWix();
+  if (!s.wix && !s.wixLoading && s.model) fetchWix(s, false);
+}
+function closeWix() { $('#wixModal').hidden = true; wixId = null; }
+async function fetchWix(s, force, url) {
+  s.wixLoading = true; s.wixError = ''; renderWix();
+  try {
+    const pkg = await api('/api/wix', { model: s.model, url: url ?? (s.wix?.sourceUrl || s.url || ''), force });
+    if (pkg.ok) {
+      const old = s.wix;
+      s.wix = Object.assign(pkg, { name: pkg.title || s.title, sku: s.model, off: [], imgOff: [] });
+      if (old && old.key === pkg.key && old.fetchedAt === pkg.fetchedAt) Object.assign(s.wix, { name: old.name, sku: old.sku, category: old.category, off: old.off || [], imgOff: old.imgOff || [], ebayTitle: old.ebayTitle, ebayText: old.ebayText, ebayOpts: old.ebayOpts });
+      if (old && old.key === pkg.key && old.ebayCond) s.wix.ebayCond = old.ebayCond;
+    } else s.wixError = pkg.error || 'Failed';
+  } catch (e) { s.wixError = 'Server error: ' + e.message; }
+  s.wixLoading = false; save(); renderSign(s);
+  if (wixId === s.id) renderWix();
+}
+function wixDiscount(s) { return (s.rrp > 0 && s.sale > 0 && s.rrp > s.sale) ? r2(s.rrp - s.sale) : null; }
+function specGroups(w) {
+  const g = new Map();
+  (w.specs || []).forEach((sp, i) => { if ((w.off || []).includes(i)) return; if (!g.has(sp.group)) g.set(sp.group, []); g.get(sp.group).push(sp); });
+  return g;
+}
+function specsHTML(w) {
+  let h = '';
+  for (const [grp, rows] of specGroups(w)) h += `<p><strong>${esc(grp)}</strong></p><ul>` + rows.map(r => `<li><strong>${esc(r.name)}:</strong> ${esc(r.value)}</li>`).join('') + '</ul>';
+  return h;
+}
+function specsText(w) {
+  const parts = [];
+  for (const [grp, rows] of specGroups(w)) parts.push(grp + '\n' + rows.map(r => `${r.name}: ${r.value}`).join('\n'));
+  return parts.join('\n\n');
+}
+async function copyRich(html, text) {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+  } catch { await navigator.clipboard.writeText(text); }
+  toast('Copied');
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Copied'); }
+  catch { toast('Copy failed – select the text and press Ctrl+C'); }
+}
+function renderWix() {
+  const s = findSign(wixId); if (!s) return closeWix();
+  const w = s.wix, body = $('#wixBody'), foot = $('#wixFoot');
+  $('#wixModelIn').value = s.model || '';
+  if (document.activeElement !== $('#wixUrl')) $('#wixUrl').value = w?.sourceUrl || s.url || '';
+  const href = w?.sourceUrl || s.url;
+  const link = $('#wixOpen'); link.hidden = !href;
+  if (href) { link.href = href; link.textContent = `Open on ${w?.source || s.source || 'product page'} ↗`; }
+  foot.innerHTML = '';
+  if (s.wixLoading) { body.innerHTML = '<div class="wix-loading"><div class="spinner"></div>Fetching photos and specs… (about 10–30 seconds)</div>'; return; }
+  if (!w) {
+    body.innerHTML = s.wixError ? `<p class="wix-err">${esc(s.wixError)}</p>`
+      : `<p class="hint" style="padding:20px 0">${s.model ? 'Press Fetch to collect the photos and specs.' : 'Type the model number, then press Fetch.'}</p>`;
+    return;
+  }
+  const disc = wixDiscount(s);
+  const f = (label, key, val, opts = {}) => `<div class="wf ${opts.wide ? 'wide' : ''}"><label>${label}</label>
+    <input type="text" data-wk="${key}" value="${esc(val ?? '')}" ${opts.ro ? 'readonly' : ''} ${key === 'category' ? 'list="catList"' : ''} spellcheck="false">
+    <button class="btn" data-copy>Copy</button>${opts.hint ? `<p class="hint">${opts.hint}</p>` : ''}</div>`;
+  const photos = (w.images || []).map(im => {
+    const on = !(w.imgOff || []).includes(im.file);
+    const src = `/api/wix/${w.key}/img/${im.file}?t=${w.fetchedAt}`;
+    return `<div class="photo ${on ? 'on' : ''}" data-img="${im.file}"><input type="checkbox" ${on ? 'checked' : ''} tabindex="-1">
+      ${im.kind === 'energy' ? '<span class="tag">Energy label</span>' : ''}<img src="${src}" alt="" loading="lazy">
+      <a href="${src}" target="_blank" rel="noopener" title="Open full size">full size</a><div class="dim">${im.w}×${im.h}</div></div>`;
+  }).join('');
+  let specRows = '', lastGrp = null;
+  (w.specs || []).forEach((sp, i) => {
+    if (sp.group !== lastGrp) { specRows += `<div class="grp">${esc(sp.group)}</div>`; lastGrp = sp.group; }
+    const off = (w.off || []).includes(i);
+    specRows += `<label class="${off ? 'off' : ''}"><input type="checkbox" data-spec="${i}" ${off ? '' : 'checked'}><span class="n">${esc(sp.name)}</span><span>${esc(sp.value)}</span></label>`;
+  });
+  const sel = (w.images || []).filter(im => !(w.imgOff || []).includes(im.file)).map(im => im.file);
+  body.innerHTML = `
+    ${(w.warnings || []).map(x => `<div class="wix-warn">⚠ ${esc(x)}</div>`).join('')}
+    <div class="wix-grid">
+      ${f('Product name', 'name', w.name, { wide: true })}
+      ${f('Category / collection', 'category', w.category, { hint: w.categoryFrom ? `Detected from the ${w.categoryFrom}. Type to change.` : 'Pick or type a category.' })}
+      ${f('SKU', 'sku', w.sku || s.model)}
+      ${f('Price (RRP)', 'rrp', money(s.rrp), { ro: true })}
+      ${f('Sale price', 'sale', money(s.sale), { ro: true })}
+      ${f('Discount', 'disc', disc != null ? money(disc) : '', { ro: true, hint: disc != null ? `In Wix: Price = £${money(s.rrp)} → turn on “On sale” → discount £${money(disc)}.` : 'Set RRP and sale price on the sign.' })}
+      ${f('Ribbon', 'ribbon', s.condition, { ro: true })}
+      ${f('Weight', 'weight', w.weight)}
+      ${f('Dimensions', 'dimensions', w.dimensions)}
+    </div>
+    <div class="wix-sec"><h3>Description</h3>${hasDesc(w) ? `<span class="hint" style="margin:0">From the ${esc(w.source || 'product')} page, retailer wording removed. Edit it in the eBay box below.</span>
+      <div class="btns"><button class="btn" id="copyDescRich">Copy formatted (Wix)</button><button class="btn" id="copyDescText">Copy as text</button></div>` : ''}</div>
+    ${hasDesc(w) ? '' : `<div class="desc-note">${w.description ? 'No description was found on this page.' : 'This listing was fetched before descriptions were added.'} Press <b>Re-fetch</b> to try again, or type one in the eBay box below. ${href ? `<a class="wix-open" href="${esc(href)}" target="_blank" rel="noopener">Open the ${esc(w.source || 'product')} page ↗</a>` : ''}</div>`}
+    <div class="wix-sec"><h3>Specifications</h3><span class="hint" style="margin:0">${(w.specs || []).length} found – untick any you don't want. Paste into Wix “Additional info sections”.</span>
+      <div class="btns"><button class="btn" id="copySpecsRich">Copy formatted</button><button class="btn" id="copySpecsText">Copy as text</button></div></div>
+    <div class="spec-list">${specRows || '<p class="hint" style="padding:10px">No specifications found.</p>'}</div>
+    <div class="wix-sec"><h3>Photos</h3><span class="hint" style="margin:0">${sel.length} of ${(w.images || []).length} selected – click a photo to include or leave it out.</span>
+      <div class="btns"><button class="btn" id="imgAll">All</button><button class="btn" id="imgNone">None</button>
+      <a class="btn primary" id="imgZip" href="/api/wix/${w.key}/images.zip?sel=${sel.join(',')}&slug=${encodeURIComponent(w.slug || s.model)}" ${sel.length ? '' : 'style="pointer-events:none;opacity:.5"'}>Download selected (.zip)</a></div></div>
+    <div class="photo-grid">${photos || '<p class="hint">No photos found.</p>'}</div>
+    ${ebaySectionHTML(s)}`;
+  updateEbayPreview(s);
+  foot.innerHTML = `<button class="btn primary" id="copyAll">Copy all text</button>
+    <span class="hint" style="align-self:center;margin:0">Everything except photos, retailer names removed.</span>
+    <div class="right"><button class="btn" id="wixRefetch">Re-fetch</button><button class="btn" id="wixDone">Done</button></div>`;
+}
+/* ---------------- eBay description ---------------- */
+const EBAY_TITLE_MAX = 80;
+const COND_WORDS = { 'NEW': 'New', 'GRADED': 'Graded', 'EX-DISPLAY': 'Ex-Display' };
+const hasDesc = w => (w.description || []).length > 0;
+function descToText(w) {
+  const out = []; let prev = null;
+  for (const b of (w.description || [])) {
+    if (b.t === 'li') out.push((prev === 'li' ? '' : '\n') + '- ' + b.x);
+    else out.push('\n' + (b.t === 'h' ? '## ' : '') + b.x);
+    prev = b.t;
+  }
+  return out.join('\n').trim();
+}
+// "## heading", "- bullet", blank line = new paragraph
+function textToHTML(text, st) {
+  const out = []; let para = [], list = [];
+  const flushP = () => { if (para.length) out.push(`<p style="${st.p}">${para.map(esc).join('<br>')}</p>`); para = []; };
+  const flushL = () => { if (list.length) out.push(`<ul style="${st.ul}">${list.map(x => `<li style="${st.li}">${esc(x)}</li>`).join('')}</ul>`); list = []; };
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    if (!line) { flushP(); flushL(); continue; }
+    const m = line.match(/^#{1,3}\s*(.+)/), b = line.match(/^[-•*]\s+(.+)/);
+    if (m) { flushP(); flushL(); out.push(`<h3 style="${st.h3}">${esc(m[1])}</h3>`); }
+    else if (b) { flushP(); list.push(b[1]); }
+    else { flushL(); para.push(line); }
+  }
+  flushP(); flushL();
+  return out.join('\n');
+}
+function fitTitle(t, max = EBAY_TITLE_MAX) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1).replace(/\s+\S*$/, '');
+  return (cut || t.slice(0, max)).replace(/[\s\-–|,]+$/, '');
+}
+function ebayDefaultTitle(s) {
+  const w = s.wix, base = (w.name || w.title || s.title || s.model || '').replace(/\s+/g, ' ').trim();
+  const cond = COND_WORDS[s.condition] || s.condition || '';
+  const withCond = cond ? `${base} - ${cond}` : base;
+  return withCond.length <= EBAY_TITLE_MAX ? withCond : fitTitle(base);
+}
+const ebayOpts = w => Object.assign({ features: true, specs: true, cond: true, footer: true }, w.ebayOpts || {});
+function ebayTitle(s) { return s.wix.ebayTitle ?? ebayDefaultTitle(s); }
+function ebayText(s) { return s.wix.ebayText ?? descToText(s.wix); }
+function ebayHTML(s) {
+  const w = s.wix, o = ebayOpts(w), brand = settings.ebayShop ?? 'Appliance Crush UK', color = settings.ebayColor || '#0099FF';
+  const st = {
+    p: 'margin:0 0 12px;', ul: 'margin:0 0 14px;padding-left:22px;', li: 'margin:0 0 6px;',
+    h2: `font-size:18px;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid ${color};color:#1a1a1a;`,
+    h3: 'font-size:16px;margin:18px 0 8px;color:#1a1a1a;',
+  };
+  const parts = [];
+  parts.push(`<div style="font-family:Arial,Helvetica,sans-serif;color:#333;font-size:15px;line-height:1.55;max-width:900px;margin:0 auto;">`);
+  if (brand) parts.push(`<div style="background:${color};color:#ffffff;padding:14px 20px;font-size:20px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">${esc(brand)}</div>`);
+  parts.push(`<div style="padding:18px 20px;">`);
+  parts.push(`<h1 style="font-size:22px;line-height:1.3;margin:0 0 12px;color:#1a1a1a;">${esc(ebayTitle(s))}</h1>`);
+  if (o.cond && s.condition) {
+    parts.push(`<p style="margin:0 0 12px;"><span style="display:inline-block;border:2px solid ${color};color:#1a1a1a;padding:4px 12px;border-radius:4px;font-weight:bold;">Condition: ${esc(COND_WORDS[s.condition] || s.condition)}</span></p>`);
+    if ((w.ebayCond || '').trim()) parts.push(`<div style="background:#fff8e6;border:1px solid #f3dca4;border-radius:6px;padding:10px 14px;margin:0 0 14px;">${textToHTML(w.ebayCond, st)}</div>`);
+  }
+  if (o.features && (w.features || []).length)
+    parts.push(`<h2 style="${st.h2}">Key features</h2><ul style="${st.ul}">${w.features.map(f => `<li style="${st.li}">${esc(f)}</li>`).join('')}</ul>`);
+  const body = textToHTML(ebayText(s), st);
+  if (body) parts.push(`<h2 style="${st.h2}">Description</h2>${body}`);
+  if (o.specs) {
+    const groups = [...specGroups(w)];
+    if (groups.length) {
+      let rows = '', n = 0;
+      for (const [grp, list] of groups) {
+        if (groups.length > 1) rows += `<tr><td colspan="2" style="background:#eef3f7;font-weight:bold;padding:8px 10px;">${esc(grp)}</td></tr>`;
+        for (const r of list) rows += `<tr style="background:${n++ % 2 ? '#ffffff' : '#f7f9fb'};"><td style="padding:7px 10px;width:40%;vertical-align:top;color:#555;border-bottom:1px solid #e6ebf0;">${esc(r.name)}</td><td style="padding:7px 10px;vertical-align:top;border-bottom:1px solid #e6ebf0;">${esc(r.value)}</td></tr>`;
+      }
+      parts.push(`<h2 style="${st.h2}">Specifications</h2><table style="width:100%;border-collapse:collapse;font-size:14px;" cellpadding="0" cellspacing="0">${rows}</table>`);
+    }
+  }
+  if (o.footer && (settings.ebayFooter || '').trim())
+    parts.push(`<div style="margin-top:26px;background:#f4f7fa;border-radius:6px;padding:4px 16px 8px;">${textToHTML(settings.ebayFooter, Object.assign({}, st, { h3: `font-size:16px;margin:14px 0 6px;color:${color};` }))}</div>`);
+  parts.push(`</div></div>`);
+  return parts.join('\n');
+}
+function ebayPlainText(s) {
+  const w = s.wix, o = ebayOpts(w), out = [ebayTitle(s), ''];
+  if (o.cond && s.condition) out.push('Condition: ' + (COND_WORDS[s.condition] || s.condition), (w.ebayCond || '').trim(), '');
+  if (o.features && (w.features || []).length) out.push('KEY FEATURES', ...w.features.map(f => '- ' + f), '');
+  out.push(ebayText(s).replace(/^##\s*/gm, ''), '');
+  if (o.specs) out.push('SPECIFICATIONS', specsText(w), '');
+  if (o.footer && settings.ebayFooter) out.push(settings.ebayFooter.replace(/^##\s*/gm, ''));
+  return out.filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n').trim();
+}
+function ebaySectionHTML(s) {
+  const w = s.wix, o = ebayOpts(w), t = ebayTitle(s);
+  const chk = (k, label) => `<label><input type="checkbox" data-eopt="${k}" ${o[k] ? 'checked' : ''}> ${label}</label>`;
+  return `
+    <div class="wix-sec"><h3>eBay description</h3><span class="hint" style="margin:0">Edit on the left, the preview updates as you type.</span>
+      <div class="btns"><button class="btn primary" id="ebayCopyHtml">Copy HTML code</button><button class="btn" id="ebayCopyRich">Copy formatted</button><button class="btn" id="ebayDownload">Download .html</button></div></div>
+    <div class="ebay-box">
+      <div class="wf wide"><label>eBay title <span class="ebay-count ${t.length > EBAY_TITLE_MAX ? 'over' : ''}" id="ebayCount">${t.length}/${EBAY_TITLE_MAX}</span></label>
+        <input type="text" data-wk="ebayTitle" value="${esc(t)}" spellcheck="true"><button class="btn" data-copy>Copy</button></div>
+      <div class="ebay-opts">${chk('features', `Key features (${(w.features || []).length})`)}${chk('specs', 'Specifications (ticked ones above)')}${chk('cond', 'Condition box')}${chk('footer', 'Shop info footer')}
+        <button class="btn" id="ebayReset" style="margin-left:auto">Reset text to site description</button></div>
+      <div class="ebay-cols">
+        <div>
+          <label class="hint" style="margin:0 0 4px;display:block">Description · <b>## </b>heading · <b>- </b>bullet · blank line = new paragraph</label>
+          <textarea data-wk="ebayText" spellcheck="true" placeholder="Type or paste a description here.">${esc(ebayText(s))}</textarea>
+          <label class="hint" style="margin:8px 0 4px;display:block">Condition notes for this item (marks, missing parts, what's tested)</label>
+          <textarea class="short" data-wk="ebayCond" spellcheck="true" placeholder="e.g. Small scuff on the left side panel, not visible when fitted. Fully tested and working.">${esc(w.ebayCond || '')}</textarea>
+        </div>
+        <iframe class="ebay-prev" id="ebayPrev" title="eBay description preview" sandbox=""></iframe>
+      </div>
+      <details><summary>Shop info footer and header (saved for every listing)</summary>
+        <div class="wix-grid" style="margin-top:8px">
+          <div class="wf"><label>Shop name in the header (blank = none)</label><input type="text" data-eset="ebayShop" value="${esc(settings.ebayShop ?? 'Appliance Crush UK')}"></div>
+          <div class="wf"><label>Header colour</label><input type="color" data-eset="ebayColor" value="${esc(settings.ebayColor || '#0099FF')}" style="height:34px"></div>
+        </div>
+        <label class="hint" style="margin:8px 0 4px;display:block">Footer, e.g. delivery, collection, warranty, returns. Same format as the description.</label>
+        <textarea class="short" data-eset="ebayFooter" style="min-height:120px" placeholder="## Delivery&#10;We deliver within 30 miles of ...&#10;&#10;## Warranty&#10;Every appliance comes with ...">${esc(settings.ebayFooter || '')}</textarea>
+      </details>
+    </div>`;
+}
+const updateEbayPreview = s => {
+  const f = $('#ebayPrev'); if (!f || !s?.wix) return;
+  f.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#fff">${ebayHTML(s)}</body></html>`;
+};
+const ebayPreviewSoon = debounce(s => updateEbayPreview(s), 250);
+
+function wixAllText(s) {
+  const w = s.wix, disc = wixDiscount(s);
+  return [`Product name: ${w.name}`, `Category: ${w.category || ''}`, `SKU: ${w.sku || s.model}`,
+    `Price (RRP): £${money(s.rrp)}`, `Sale price: £${money(s.sale)}`, disc != null ? `Discount: £${money(disc)}` : '',
+    `Ribbon: ${s.condition}`, w.weight ? `Weight: ${w.weight}` : '', w.dimensions ? `Dimensions: ${w.dimensions}` : '',
+    '', 'SPECIFICATIONS', specsText(w)].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+}
+$('#wixClose').onclick = closeWix;
+$('#wixModal').addEventListener('mousedown', e => { if (e.target.id === 'wixModal') closeWix(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && wixId) closeWix(); });
+$('#wixFetch').onclick = () => {
+  const s = findSign(wixId); if (!s) return;
+  const m = $('#wixModelIn').value.trim().toUpperCase();
+  if (!m) { toast('Type the model number first'); return; }
+  if (m !== s.model) { s.model = m; renderSign(s); }
+  fetchWix(s, true, $('#wixUrl').value.trim());
+};
+$('#wixUrl').addEventListener('keydown', e => { if (e.key === 'Enter') $('#wixFetch').click(); });
+$('#wixModelIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#wixFetch').click(); });
+const wixSave = debounce(() => { save(); }, 400);
+$('#wixBody').addEventListener('input', e => {
+  const s = findSign(wixId); const k = e.target.dataset.wk; if (!s?.wix || !k) return;
+  if (['name', 'category', 'sku', 'weight', 'dimensions'].includes(k)) { s.wix[k] = e.target.value; wixSave(); }
+  if (['ebayTitle', 'ebayText', 'ebayCond'].includes(k)) { s.wix[k] = e.target.value; wixSave(); ebayPreviewSoon(s); }
+  if (k === 'ebayTitle') { const c = $('#ebayCount'), n = e.target.value.length; c.textContent = `${n}/${EBAY_TITLE_MAX}`; c.classList.toggle('over', n > EBAY_TITLE_MAX); }
+  if (k === 'name') ebayPreviewSoon(s);
+});
+$('#wixBody').addEventListener('input', e => {
+  const k = e.target.dataset.eset; if (!k) return;
+  settings[k] = e.target.value; saveSettings(); ebayPreviewSoon(findSign(wixId));
+});
+$('#wixBody').addEventListener('change', e => {
+  const s = findSign(wixId); if (!s?.wix) return;
+  if (e.target.dataset.wk === 'category') {
+    const c = e.target.value.trim();
+    if (c && !catList().includes(c)) { settings.categories = [...(settings.categories || []), c]; saveSettings(); $('#catList').innerHTML = catList().map(x => `<option value="${esc(x)}">`).join(''); }
+  }
+  if (e.target.dataset.spec != null) {
+    const i = +e.target.dataset.spec, off = new Set(s.wix.off || []);
+    e.target.checked ? off.delete(i) : off.add(i); s.wix.off = [...off];
+    e.target.closest('label').classList.toggle('off', !e.target.checked); save(); updateEbayPreview(s);
+  }
+  if (e.target.dataset.eopt) { s.wix.ebayOpts = Object.assign(ebayOpts(s.wix), { [e.target.dataset.eopt]: e.target.checked }); save(); updateEbayPreview(s); }
+});
+$('#wixModal').addEventListener('click', e => {
+  const s = findSign(wixId); if (!s) return;
+  const t = e.target;
+  if (t.matches('[data-copy]')) { copyText(t.closest('.wf').querySelector('input').value); return; }
+  if (!s.wix) return;
+  if (t.id === 'copySpecsRich') return copyRich(specsHTML(s.wix), specsText(s.wix));
+  if (t.id === 'copySpecsText') return copyText(specsText(s.wix));
+  if (t.id === 'copyAll') return copyRich(`<p>${esc(wixAllText(s).split('SPECIFICATIONS')[0]).replace(/\n/g, '<br>')}</p><p><strong>SPECIFICATIONS</strong></p>${specsHTML(s.wix)}`, wixAllText(s));
+  if (t.id === 'wixRefetch') return fetchWix(s, true);
+  if (t.id === 'copyDescRich') return copyRich(textToHTML(descToText(s.wix), { p: '', ul: '', li: '', h3: '' }), descToText(s.wix).replace(/^##\s*/gm, ''));
+  if (t.id === 'copyDescText') return copyText(descToText(s.wix).replace(/^##\s*/gm, ''));
+  if (t.id === 'ebayCopyHtml') { if (ebayTitle(s).length > EBAY_TITLE_MAX) toast('Note: the title is over 80 characters'); return copyText(ebayHTML(s)); }
+  if (t.id === 'ebayCopyRich') return copyRich(ebayHTML(s), ebayPlainText(s));
+  if (t.id === 'ebayDownload') {
+    const blob = new Blob([`<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${esc(ebayTitle(s))}</title></head><body>\n${ebayHTML(s)}\n</body></html>`], { type: 'text/html' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${s.wix.slug || s.model || 'listing'}-ebay.html`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); return;
+  }
+  if (t.id === 'ebayReset') { delete s.wix.ebayText; save(); const ta = $('#wixBody textarea[data-wk="ebayText"]'); if (ta) ta.value = ebayText(s); updateEbayPreview(s); toast('Description reset to the site text'); return; }
+  if (t.id === 'wixDone') return closeWix();
+  if (t.id === 'imgAll' || t.id === 'imgNone') { s.wix.imgOff = t.id === 'imgAll' ? [] : s.wix.images.map(i => i.file); save(); return renderWix(); }
+  const ph = t.closest('.photo');
+  if (ph && !t.closest('a')) {
+    const off = new Set(s.wix.imgOff || []); off.has(ph.dataset.img) ? off.delete(ph.dataset.img) : off.add(ph.dataset.img);
+    s.wix.imgOff = [...off]; save(); renderWix();
+  }
+});
+
+/* ---------------- boot ---------------- */
+(async function boot() {
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(LS.settings)) || {}); } catch {}
+  initControls();
+  const cur = localStorage.getItem(LS.current);
+  if (!(cur && await loadBatch(cur))) { batch = newBatch(); renderAll(); refreshSavedList(); }
+  document.fonts?.ready.then(() => document.querySelectorAll('.sheet-row').forEach(fitRow));
+})();
+</script>
+</body>
+</html>

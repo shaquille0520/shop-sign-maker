@@ -42,6 +42,13 @@ Scroll to the bottom of the same **Wix / eBay listing** window.
 
 The HTML has no scripts and no links, so it follows eBay's active-content rules and reads well on phones. Signs fetched before this update have no description yet: press **Re-fetch** in the listing window.
 
+## Wix Auto-Fill extension (Chrome)
+Fill a Wix product straight from your signs: double-click **install-extension.bat** once, then on a
+Wix product page click **⚡ Auto-fill from Sign Maker**. It fills the name, description, prices,
+SKU, weight, brand, ribbon, category and specs, then lets you pick which photos to import, and
+stays open for your own real photos if you want. Keep the Sign Maker running while you use it.
+Details: `wix-extension/README.md`.
+
 ## Pricing rules (when you don't type a price)
 | RRP | Sale price |
 |---|---|

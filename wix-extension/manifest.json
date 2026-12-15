@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Appliance Crush - Wix Auto-Fill",
+  "short_name": "Wix Auto-Fill",
+  "version": "1.0.0",
+  "description": "Fills a Wix Stores product from the Shop Sign Maker app in one click: name, description, prices, SKU, weight, brand, ribbon, category, specs, then the photos you pick.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Wix Auto-Fill (open on a Wix product page)", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://manage.wix.com/*", "https://*.wix.com/*", "https://*.parastorage.com/*"],
+      "js": ["page-hook.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://manage.wix.com/*", "https://*.wix.com/*", "https://*.parastorage.com/*"],
+      "js": ["frame-bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://manage.wix.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
